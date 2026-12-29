@@ -12,11 +12,11 @@ individuais, desmontagem em etapas, vista explodida, animação mecânica e flux
 Precisa de um servidor HTTP (módulos ES não funcionam abrindo o arquivo direto). Sem etapa de build:
 
 ```bash
-cd ap-16-turbo
+cd projetos/ap-16-turbo
 npm start            # http://localhost:8016
 ```
 
-Também funciona em hospedagem estática (por exemplo, GitHub Pages, no caminho `/ap-16-turbo/`).
+Também funciona em hospedagem estática (por exemplo, GitHub Pages, no caminho `/projetos/ap-16-turbo/`).
 Requer navegador com WebGL 2. WebGPU experimental: `?renderer=webgpu` (sem o modo Corte).
 
 ## Usar

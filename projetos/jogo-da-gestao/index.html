@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jogo da Gestão - UNIMB</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff6b00;
+            --secondary: #ffcc00;
+            --accent: #ff3366;
+            --dark: #0a0a23;
+            --light: #f0f0f0;
+            --gray: #808080;
+            --blue: #3366ff;
+            --purple: #cc66ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+
+        body {
+            background-color: #000;
+            font-family: 'Press Start 2P', cursive;
+            color: var(--light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000 100%);
+            touch-action: manipulation;
+        }
+
+        /* Prevenir zoom no double-tap */
+        * {
+            -webkit-text-size-adjust: none;
+            text-size-adjust: none;
+        }
+
+        /* Efeito de scanlines sutil */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.1),
+                rgba(0, 0, 0, 0.1) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            max-width: 100%;
+            position: relative;
+            overflow: hidden;
+            background-color: var(--dark);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 15px;
+            box-sizing: border-box;
+            opacity: 0;
+            z-index: 1;
+            background: radial-gradient(circle at center, #2a1a3a 0%, #1a0a2a 100%);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .visible {
+            display: flex;
+            opacity: 1;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        h1 {
+            color: var(--secondary);
+            text-shadow: 2px 2px 0px var(--accent);
+            font-size: clamp(1rem, 5vw, 1.5rem);
+            margin-bottom: 15px;
+            line-height: 1.4;
+            padding: 0 10px;
+        }
+
+        p {
+            font-size: clamp(0.6rem, 3vw, 0.8rem);
+            line-height: 1.6;
+            color: var(--light);
+            margin-bottom: 15px;
+            padding: 0 10px;
+        }
+
+        button {
+            background-color: var(--secondary);
+            border: 3px solid #000;
+            color: #000;
+            font-family: 'Press Start 2P', cursive;
+            padding: 12px 20px;
+            font-size: clamp(0.6rem, 3vw, 0.8rem);
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 4px 4px 0px #000;
+            border-radius: 0;
+            transition: all 0.1s;
+            margin: 8px 5px;
+            min-width: 140px;
+            min-height: 44px; /* Tamanho mínimo para toque */
+        }
+
+        button:active, button:focus {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000;
+            outline: none;
+        }
+        
+        .button-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .exit-button {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        /* Header do jogo */
+        .game-header {
+            width: 100%;
+            padding: 8px;
+            background-color: rgba(0, 0, 0, 0.8);
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .stats-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            margin: 3px;
+            flex-wrap: nowrap;
+        }
+
+        .stat-label {
+            font-size: clamp(0.5rem, 2.5vw, 0.6rem);
+            margin-right: 5px;
+            color: var(--light);
+            white-space: nowrap;
+        }
+
+        .bar-container {
+            width: 70px;
+            height: 14px;
+            background-color: #333;
+            border: 2px solid #000;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .bar {
+            height: 100%;
+            transition: width 0.3s ease-in-out;
+        }
+        
+        #timer-bar {
+            background: linear-gradient(90deg, var(--blue) 0%, #3355cc 100%);
+        }
+        
+        #money-bar {
+            background: linear-gradient(90deg, var(--secondary) 0%, #ccaa00 100%);
+        }
+        
+        #respect-bar {
+            background: linear-gradient(90deg, var(--purple) 0%, #aa55cc 100%);
+        }
+        
+        #pressure-bar {
+            background: linear-gradient(90deg, var(--accent) 0%, #cc2255 100%);
+        }
+
+        /* Conteúdo do jogo */
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+        }
+
+        .dialog-box {
+            background-color: rgba(0, 0, 0, 0.8);
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            border: 3px solid var(--secondary);
+            box-shadow: 4px 4px 0px #000;
+            margin-bottom: 15px;
+        }
+
+        .question-title {
+            color: var(--accent);
+            font-size: clamp(0.7rem, 3.5vw, 0.9rem);
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: clamp(0.6rem, 3vw, 0.8rem);
+            color: var(--light);
+            margin-bottom: 15px;
+            min-height: 50px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-button {
+            width: 100%;
+            padding: 12px;
+            font-size: clamp(0.5rem, 2.5vw, 0.7rem);
+            background-color: var(--blue);
+            color: white;
+            border: 2px solid #000;
+            text-align: left;
+            min-height: 44px;
+        }
+
+        .copyright {
+            font-size: clamp(0.4rem, 2vw, 0.5rem);
+            color: var(--gray);
+            text-align: center;
+            padding: 8px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        /* Efeitos para respostas */
+        .correct {
+            animation: flashGreen 0.5s;
+        }
+        
+        .incorrect {
+            animation: flashRed 0.5s;
+        }
+        
+        @keyframes flashGreen {
+            0%, 100% { background-color: var(--blue); }
+            50% { background-color: #00cc00; }
+        }
+        
+        @keyframes flashRed {
+            0%, 100% { background-color: var(--blue); }
+            50% { background-color: var(--accent); }
+        }
+
+        /* Copy para futuros alunos */
+        .copy-text {
+            font-size: clamp(0.5rem, 2.5vw, 0.7rem);
+            line-height: 1.5;
+            margin: 10px 0;
+            padding: 8px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-left: 3px solid var(--secondary);
+        }
+
+        /* Copyright na tela final */
+        .final-copyright {
+            font-size: clamp(0.4rem, 2vw, 0.5rem);
+            color: var(--gray);
+            text-align: center;
+            margin-top: 20px;
+            line-height: 1.5;
+            padding: 0 10px;
+        }
+
+        /* Melhorias para orientação paisagem */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .game-header {
+                padding: 5px;
+            }
+            
+            .stat-item {
+                margin: 1px;
+            }
+            
+            .bar-container {
+                width: 50px;
+                height: 10px;
+            }
+            
+            .game-content {
+                padding: 5px;
+            }
+            
+            .dialog-box {
+                padding: 10px;
+                margin-bottom: 5px;
+            }
+            
+            h1 {
+                margin-bottom: 5px;
+            }
+            
+            p {
+                margin-bottom: 5px;
+            }
+        }
+
+        /* Prevenir problemas de scroll em iOS */
+        .screen {
+            -webkit-overflow-scrolling: touch;
+            overflow-y: auto;
+        }
+
+        /* Melhorar a experiência de toque */
+        @media (hover: none) and (pointer: coarse) {
+            button:hover {
+                transform: none;
+                box-shadow: 4px 4px 0px #000;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Tela Inicial -->
+        <div id="splash-screen" class="screen visible">
+            <h1>JOGO DA GESTÃO</h1>
+            <p>
+                Teste suas habilidades de administração neste jogo de estratégia e tomada de decisões.
+            </p>
+            
+            <div class="copy-text">
+                FUTURO ADMINISTRADOR: Venha fazer parte do curso de Administração UNIMB e desenvolva as habilidades necessárias para se tornar um líder de sucesso no mercado de trabalho!
+            </div>
+            
+            <div class="button-container">
+                <button id="start-button">Jogar</button>
+                <button id="exit-button" class="exit-button">Sair</button>
+            </div>
+        </div>
+
+        <!-- Tela de Instruções -->
+        <div id="intro-screen" class="screen">
+            <h1>COMO JOGAR</h1>
+            <p>
+                Você é um administrador. Tome decisões estratégicas para manter sua empresa lucrativa e com boa reputação.
+            </p>
+            <div class="button-container">
+                <button id="rules-button">Continuar</button>
+                <button id="exit-button-2" class="exit-button">Sair</button>
+            </div>
+        </div>
+
+        <!-- Tela de Regras -->
+        <div id="rules-screen" class="screen">
+            <h1>REGRAS</h1>
+            <p>
+                - Você tem 25 minutos<br>
+                - 10 fases com 4 perguntas cada<br>
+                - Acertar questões aumenta Dinheiro e Respeito<br>
+                - Errar reduz Dinheiro e Respeito<br>
+                - Pressão aumenta com o tempo<br>
+                - O jogo acaba se o tempo, pressão, dinheiro ou respeito chegarem ao limite
+            </p>
+            <div class="button-container">
+                <button id="begin-button">Começar</button>
+                <button id="exit-button-3" class="exit-button">Sair</button>
+            </div>
+        </div>
+
+        <!-- Tela do Jogo -->
+        <div id="game-screen" class="screen">
+            <div class="game-header">
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <span class="stat-label">Fase:</span>
+                        <span id="current-phase">1/10</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Tempo:</span>
+                        <span id="timer-text">25:00</span>
+                        <div class="bar-container">
+                            <div id="timer-bar" class="bar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Dinheiro:</span>
+                        <div class="bar-container">
+                            <div id="money-bar" class="bar" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Respeito:</span>
+                        <div class="bar-container">
+                            <div id="respect-bar" class="bar" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Pressão:</span>
+                        <div class="bar-container">
+                            <div id="pressure-bar" class="bar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="game-content">
+                <div class="dialog-box">
+                    <div class="question-title">PERGUNTA</div>
+                    <div class="question-text" id="question-text">Carregando questão...</div>
+                    <div class="options-container" id="options-container">
+                        <!-- Opções serão inseridas aqui via JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela Final -->
+        <div id="final-screen" class="screen">
+            <h1 id="final-title">FIM DE JOGO</h1>
+            <p id="final-message"></p>
+            <p id="agradecimento" style="color: var(--secondary); margin-top: 15px; font-size: clamp(0.6rem, 3vw, 0.8rem);">Nós da UNIMB agradecemos a visita!</p>
+            
+            <div class="copy-text">
+                Gostou do desafio? No curso de Administração UNIMB você aprenderá na prática como tomar decisões estratégicas e se tornar um profissional completo no mercado de trabalho. Venha construir seu futuro conosco!
+            </div>
+            
+            <!-- Copyright atualizado -->
+            <div class="final-copyright">
+                Construído em colaboração com o curso de administração UNIMB<br>
+                © 2025 TODOS OS DIREITOS RESERVADOS MIGUEL NETO
+            </div>
+            
+            <div class="button-container">
+                <button id="restart-button">Jogar Novamente</button>
+                <button id="exit-button-final" class="exit-button">Sair</button>
+            </div>
+        </div>
+        
+        <div class="copyright">
+            MIGUEL NETO & ADMINISTRAÇÃO UNIMB © 2025
+        </div>
+    </div>
+
+    <script>
+        // Dados do jogo - 10 fases com 4 perguntas cada
+        const gameData = [
+            // Fase 1
+            {
+                questions: [
+                    { 
+                        question: "Qual a primeira coisa a fazer ao iniciar uma empresa?", 
+                        options: ["Escolher um nome bonito", "Criar um plano de negócios sólido", "Contratar muitos funcionários", "Decorar o escritório"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Um bom líder deve...", 
+                        options: ["Dar todas as ordens sem ouvir ninguém", "Inspirar a equipe e delegar tarefas", "Fazer tudo sozinho para garantir o controle", "Ignorar os feedbacks dos clientes"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "A empresa A tem vendas altas, mas lucros baixos. Qual o problema mais provável?", 
+                        options: ["Seus preços são muito altos", "Seus custos operacionais são muito altos", "Eles investem pouco em marketing", "A qualidade do produto é ruim"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Qual a forma mais eficaz de lidar com um funcionário insatisfeito?", 
+                        options: ["Ignorá-lo até ele sair", "Demití-lo imediatamente", "Conversar para entender o problema e buscar uma solução", "Rebaixá-lo de cargo"], 
+                        correct: 2 
+                    }
+                ]
+            },
+            // Fase 2
+            {
+                questions: [
+                    { 
+                        question: "Qual o principal objetivo da delegação de tarefas?", 
+                        options: ["Reduzir sua própria carga de trabalho", "Confiar no time e desenvolver habilidades", "Aumentar a burocracia na empresa", "Evitar responsabilidades"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Como um administrador deve lidar com a crise?", 
+                        options: ["Entrar em pânico e culpar a equipe", "Criar um plano de ação e comunicar claramente", "Fugir das responsabilidades", "Esperar que o problema se resolva sozinho"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é um 'feedback construtivo'?", 
+                        options: ["Apenas elogios sem apontar falhas", "Críticas duras e sem fundamento", "Uma avaliação que aponta pontos fortes e a melhorar", "Não dar feedback para evitar conflitos"], 
+                        correct: 2 
+                    },
+                    { 
+                        question: "Qual a importância do capital de giro?", 
+                        options: ["Comprar carros de luxo para os diretores", "Pagar contas, salários e fornecedores do dia a dia", "Abrir novas filiais no exterior", "Conceder bônus milionários a todos"], 
+                        correct: 1 
+                    }
+                ]
+            },
+            // Fase 3
+            {
+                questions: [
+                    { 
+                        question: "O que é 'marketing digital'?", 
+                        options: ["Vender produtos na internet", "Apenas postar fotos nas redes sociais", "Estratégias para promover uma marca online", "Criar anúncios de TV caros"], 
+                        correct: 2 
+                    },
+                    { 
+                        question: "Por que a satisfação do cliente é crucial?", 
+                        options: ["Para evitar reclamações nas redes sociais", "Para garantir a fidelidade e o crescimento da empresa", "Porque é uma exigência legal", "Não é tão importante quanto o lucro imediato"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'planejamento estratégico'?", 
+                        options: ["Criar metas de curto prazo", "Definir a visão, missão e objetivos da empresa a longo prazo", "Fazer um orçamento diário", "Copiar o plano do concorrente"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que significa 'investir em inovação'?", 
+                        options: ["Comprar equipamentos de última geração sem necessidade", "Buscar novas ideias e tecnologias para melhorar produtos/serviços", "Apenas seguir as tendências do mercado", "Ignorar o que os concorrentes estão fazendo"], 
+                        correct: 1 
+                    }
+                ]
+            },
+            // Fase 4
+            {
+                questions: [
+                    { 
+                        question: "Qual a função do 'fluxo de caixa'?", 
+                        options: ["Registrar todas as entradas e saídas de dinheiro", "Prever a cotação das ações da empresa", "Medir o nível de felicidade dos funcionários", "Calcular o imposto anual da empresa"], 
+                        correct: 0 
+                    },
+                    { 
+                        question: "A empresa está com pouco dinheiro em caixa. O que fazer?", 
+                        options: ["Aumentar os preços bruscamente", "Analisar os custos e cortar gastos desnecessários", "Pedir um empréstimo gigantesco sem planejamento", "Diminuir a qualidade do produto"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'análise SWOT'?", 
+                        options: ["Uma análise da concorrência", "Uma ferramenta para avaliar Forças, Fraquezas, Oportunidades e Ameaças", "Um método para calcular o salário dos funcionários", "Uma forma de monitorar as redes sociais"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Qual o erro mais comum em finanças?", 
+                        options: ["Não ter um orçamento", "Gastar mais do que se ganha", "Investir em marketing", "Conceder bônus para a equipe"], 
+                        correct: 1 
+                    }
+                ]
+            },
+            // Fase 5
+            {
+                questions: [
+                    { 
+                        question: "O que é 'gestão de pessoas'?", 
+                        options: ["Apenas contratar e demitir funcionários", "Gerenciar o bem-estar, desempenho e desenvolvimento da equipe", "Controlar o que os funcionários fazem nas redes sociais", "Ignorar a opinião dos colaboradores"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Como motivar a equipe de forma eficaz?", 
+                        options: ["Ameaçando com demissão", "Apenas com salário alto", "Com reconhecimento, desafios e um bom ambiente de trabalho", "Fazendo reuniões de 10 horas"], 
+                        correct: 2 
+                    },
+                    { 
+                        question: "O que é 'cultura organizacional'?", 
+                        options: ["A decoração do escritório", "O conjunto de valores, crenças e hábitos da empresa", "O estilo de música tocado na empresa", "O tipo de café que a empresa serve"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Qual a importância da comunicação interna?", 
+                        options: ["Não é importante", "Para evitar que os funcionários conversem", "Garantir que todos estejam alinhados e informados", "Apenas para enviar e-mails de aniversário"], 
+                        correct: 2 
+                    }
+                ]
+            },
+            // Fase 6
+            {
+                questions: [
+                    { 
+                        question: "O que é um 'modelo de negócios'?", 
+                        options: ["Uma representação do organograma da empresa", "Um plano detalhado de como a empresa vai gerar valor e lucros", "O design do logo da empresa", "Uma estratégia de marketing de curto prazo"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que significa 'gerir riscos'?", 
+                        options: ["Evitar qualquer tipo de risco", "Identificar e planejar como lidar com ameaças potenciais", "Assumir todos os riscos sem pensar", "Culpar os outros quando algo dá errado"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'responsabilidade social corporativa'?", 
+                        options: ["Apenas doar dinheiro para caridade", "A contribuição da empresa para o desenvolvimento social e ambiental", "Pagar impostos em dia", "Não é uma preocupação da administração"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'gestão de projetos'?", 
+                        options: ["Apenas cumprir prazos", "Planejar, executar e monitorar um projeto do início ao fim", "Deixar a equipe fazer tudo sozinha", "Ignorar os recursos disponíveis"], 
+                        correct: 1 
+                    }
+                ]
+            },
+            // Fase 7
+            {
+                questions: [
+                    { 
+                        question: "Qual a importância do 'balanço patrimonial'?", 
+                        options: ["Medir a riqueza da empresa em um momento específico", "Calcular o salário dos diretores", "Comparar a empresa com a concorrência", "Prever o futuro do mercado"], 
+                        correct: 0 
+                    },
+                    { 
+                        question: "Qual a melhor forma de tomar uma decisão?", 
+                        options: ["Apostar no 'achismo'", "Basear-se em dados, informações e análises", "Seguir o que o concorrente faz", "Apenas seguir a intuição"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'gestão de qualidade'?", 
+                        options: ["Garantir que o produto seja perfeito", "Manter a consistência na entrega de produtos/serviços e melhorá-los", "Apenas inspecionar produtos no final da produção", "Contratar funcionários com diploma"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que significa 'otimizar processos'?", 
+                        options: ["Eliminar etapas desnecessárias para aumentar a eficiência", "Contratar mais pessoas para fazer o mesmo trabalho", "Adicionar mais burocracia", "Aumentar os preços do produto"], 
+                        correct: 0 
+                    }
+                ]
+            },
+            // Fase 8
+            {
+                questions: [
+                    { 
+                        question: "O que é 'gestão de tempo'?", 
+                        options: ["Trabalhar 24 horas por dia", "Organizar e planejar o tempo para ser mais produtivo", "Fazer várias coisas ao mesmo tempo", "Delegar todas as tarefas a outras pessoas"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'crescimento sustentável'?", 
+                        options: ["Crescer rapidamente sem se preocupar com o futuro", "Um crescimento que considera aspectos sociais, ambientais e econômicos", "Apenas crescer em vendas", "Ignorar o meio ambiente"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Qual o maior desafio da globalização para empresas?", 
+                        options: ["Lidar com a concorrência internacional", "Não ter acesso a novos mercados", "Fazer com que o preço dos produtos seja muito baixo", "Conquistar clientes locais"], 
+                        correct: 0 
+                    },
+                    { 
+                        question: "O que é 'liderança transformacional'?", 
+                        options: ["Apenas dar ordens", "Inspirar a equipe a ir além do esperado", "Controlar cada passo dos funcionários", "Não se preocupar com a motivação da equipe"], 
+                        correct: 1 
+                    }
+                ]
+            },
+            // Fase 9
+            {
+                questions: [
+                    { 
+                        question: "O que é 'lucratividade'?", 
+                        options: ["Ter um grande número de vendas", "A capacidade da empresa de gerar lucro em relação à receita", "Ter muitos funcionários", "Comprar muitos ativos"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Qual a principal função do 'empreendedorismo'?", 
+                        options: ["Copiar ideias dos outros", "Criar e gerir um novo negócio, assumindo riscos e buscando inovar", "Apenas vender produtos", "Trabalhar em uma empresa já estabelecida"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'análise de mercado'?", 
+                        options: ["Apenas pesquisar preços dos concorrentes", "Estudar o mercado para identificar oportunidades e tendências", "Perguntar a opinião de amigos", "Ignorar as mudanças no comportamento do consumidor"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "Qual a importância de um bom relacionamento com fornecedores?", 
+                        options: ["Não é importante, pois são apenas empresas", "Para garantir a qualidade e o bom preço dos insumos", "Para ter descontos pessoais", "Para não ter que lidar com eles"], 
+                        correct: 1 
+                    }
+                ]
+            },
+            // Fase 10
+            {
+                questions: [
+                    { 
+                        question: "Qual a importância da ética na administração?", 
+                        options: ["É opcional e depende da situação", "Garante a confiança dos clientes e a sustentabilidade do negócio", "É apenas para empresas grandes", "Não influencia o sucesso financeiro"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é 'planejamento financeiro'?", 
+                        options: ["Fazer a contabilidade da empresa", "Organizar as finanças para alcançar objetivos de curto e longo prazo", "Apenas investir em ações", "Não se preocupar com o futuro financeiro"], 
+                        correct: 1 
+                    },
+                    { 
+                        question: "O que é um 'indicador de desempenho' (KPI)?", 
+                        options: ["Uma métrica que mede o sucesso de uma atividade", "O número de funcionários em uma empresa", "O valor de uma ação na bolsa", "O salário dos diretores"], 
+                        correct: 0 
+                    },
+                    { 
+                        question: "Qual a mensagem final do jogo?", 
+                        options: ["Administrar é fácil e sem desafios", "Ser um administrador é uma jornada de aprendizado constante e decisões estratégicas", "O sucesso é apenas sorte", "O conhecimento não é tão importante quanto o dinheiro"], 
+                        correct: 1 
+                    }
+                ]
+            }
+        ];
+
+        // Variáveis do jogo
+        let currentPhase = 0;
+        let currentQuestion = 0;
+        let money = 50;
+        let respect = 50;
+        let pressure = 0;
+        let timeLeft = 25 * 60; // 25 minutos em segundos
+        let gameInterval;
+        let pressureInterval;
+
+        // Elementos da interface
+        const splashScreen = document.getElementById('splash-screen');
+        const introScreen = document.getElementById('intro-screen');
+        const rulesScreen = document.getElementById('rules-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const finalScreen = document.getElementById('final-screen');
+
+        const startButton = document.getElementById('start-button');
+        const rulesButton = document.getElementById('rules-button');
+        const beginButton = document.getElementById('begin-button');
+        const restartButton = document.getElementById('restart-button');
+        const exitButton = document.getElementById('exit-button');
+        const exitButton2 = document.getElementById('exit-button-2');
+        const exitButton3 = document.getElementById('exit-button-3');
+        const exitButtonFinal = document.getElementById('exit-button-final');
+
+        const currentPhaseText = document.getElementById('current-phase');
+        const timerText = document.getElementById('timer-text');
+        const timerBar = document.getElementById('timer-bar');
+        const moneyBar = document.getElementById('money-bar');
+        const respectBar = document.getElementById('respect-bar');
+        const pressureBar = document.getElementById('pressure-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const finalTitle = document.getElementById('final-title');
+        const finalMessage = document.getElementById('final-message');
+
+        // Funções do jogo
+        function showScreen(screen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
+            screen.classList.add('visible');
+        }
+
+        function startGame() {
+            currentPhase = 0;
+            currentQuestion = 0;
+            money = 50;
+            respect = 50;
+            pressure = 0;
+            timeLeft = 25 * 60;
+            
+            updateBars();
+            showScreen(gameScreen);
+            startTimer();
+            loadQuestion();
+        }
+
+        function startTimer() {
+            clearInterval(gameInterval);
+            clearInterval(pressureInterval);
+            
+            gameInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    const minutes = Math.floor(timeLeft / 60);
+                    const seconds = timeLeft % 60;
+                    timerText.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    timerBar.style.width = `${(timeLeft / (25 * 60)) * 100}%`;
+                    
+                    if (timeLeft < 60) {
+                        timerText.style.color = 'var(--accent)';
+                    }
+                } else {
+                    endGame(false, "O tempo acabou!");
+                }
+            }, 1000);
+
+            pressureInterval = setInterval(() => {
+                if (pressure < 100) {
+                    pressure += 2;
+                    pressureBar.style.width = `${pressure}%`;
+                    
+                    if (pressure > 70) {
+                        pressureBar.style.background = 'linear-gradient(90deg, var(--accent) 0%, #cc2255 100%)';
+                    }
+                    
+                    if (pressure >= 100) {
+                        endGame(false, "A pressão chegou ao limite!");
+                    }
+                }
+            }, 15000);
+        }
+
+        function updateBars() {
+            moneyBar.style.width = `${money}%`;
+            respectBar.style.width = `${respect}%`;
+            pressureBar.style.width = `${pressure}%`;
+            
+            if (money <= 0) {
+                endGame(false, "Você ficou sem dinheiro!");
+            }
+            
+            if (respect <= 0) {
+                endGame(false, "Você perdeu todo o respeito!");
+            }
+        }
+
+        function loadQuestion() {
+            if (currentPhase >= gameData.length) {
+                endGame(true, "Parabéns! Você completou todas as 10 fases!");
+                return;
+            }
+            
+            const phase = gameData[currentPhase];
+            
+            if (currentQuestion >= phase.questions.length) {
+                currentPhase++;
+                currentQuestion = 0;
+                loadQuestion();
+                return;
+            }
+            
+            const question = phase.questions[currentQuestion];
+            currentPhaseText.textContent = `${currentPhase + 1}/${gameData.length}`;
+            
+            questionText.textContent = question.question;
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-button';
+                button.textContent = option;
+                button.addEventListener('click', () => handleAnswer(index, question.correct));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswer(selected, correct) {
+            const optionButtons = document.querySelectorAll('.option-button');
+            
+            if (selected === correct) {
+                // Resposta correta
+                optionButtons[selected].classList.add('correct');
+                money = Math.min(100, money + 10);
+                respect = Math.min(100, respect + 10);
+            } else {
+                // Resposta incorreta
+                optionButtons[selected].classList.add('incorrect');
+                optionButtons[correct].classList.add('correct');
+                money = Math.max(0, money - 15);
+                respect = Math.max(0, respect - 15);
+            }
+            
+            // Atualizar barras
+            updateBars();
+            
+            // Avançar para próxima pergunta após um breve delay
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 1500);
+        }
+
+        function endGame(success, message) {
+            clearInterval(gameInterval);
+            clearInterval(pressureInterval);
+            
+            if (success) {
+                finalTitle.textContent = "VITÓRIA!";
+                finalTitle.style.color = "var(--secondary)";
+            } else {
+                finalTitle.textContent = "FIM DE JOGO";
+                finalTitle.style.color = "var(--accent)";
+            }
+            
+            finalMessage.textContent = message;
+            showScreen(finalScreen);
+        }
+
+        function exitGame() {
+            if (confirm("Tem certeza que deseja sair do jogo?")) {
+                // Em um ambiente real, você poderia redirecionar para outra página
+                alert("Nós da UNIMB agradecemos a visita!");
+            }
+        }
+
+        // Event Listeners
+        window.onload = () => {
+            showScreen(splashScreen);
+        };
+        
+        startButton.addEventListener('click', () => {
+            showScreen(introScreen);
+        });
+
+        rulesButton.addEventListener('click', () => {
+            showScreen(rulesScreen);
+        });
+
+        beginButton.addEventListener('click', () => {
+            startGame();
+        });
+
+        restartButton.addEventListener('click', () => {
+            startGame();
+        });
+
+        // Event listeners para os botões de sair
+        exitButton.addEventListener('click', exitGame);
+        exitButton2.addEventListener('click', exitGame);
+        exitButton3.addEventListener('click', exitGame);
+        exitButtonFinal.addEventListener('click', exitGame);
+
+        // Prevenir comportamento padrão de gestos
+        document.addEventListener('gesturestart', function(e) {
+            e.preventDefault();
+        });
+
+        document.addEventListener('gesturechange', function(e) {
+            e.preventDefault();
+        });
+
+        document.addEventListener('gestureend', function(e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
