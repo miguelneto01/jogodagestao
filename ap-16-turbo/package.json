@@ -1,0 +1,19 @@
+{
+  "name": "ap-16-turbo-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Laboratório 3D interativo do motor VW AP 1.6 turbo",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "vendor": "node tools/vendor.js",
+    "docs": "node tools/gen-docs.js",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "gsap": "^3.15.1",
+    "lil-gui": "^0.21.0",
+    "three": "^0.188.0"
+  }
+}

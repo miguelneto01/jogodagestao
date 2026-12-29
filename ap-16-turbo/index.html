@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VW AP 1.6 Turbo — Laboratório 3D</title>
+  <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/webgpu": "./vendor/three/three.webgpu.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+  <script src="./vendor/gsap/gsap.min.js"></script>
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header id="topbar">
+    <button id="menu-toggle" class="icon" aria-label="Abrir menu">☰</button>
+    <h1><span class="badge">AP</span> 1.6 TURBO <small>Laboratório 3D</small></h1>
+    <div id="status">
+      <span id="engine-state" class="pill">MOTOR DESLIGADO</span>
+      <span id="progress" class="pill" title="Componentes já consultados"></span>
+      <span id="backend" class="pill"></span>
+    </div>
+    <button id="panel-toggle" class="icon" aria-label="Abrir painel">ⓘ</button>
+  </header>
+
+  <nav id="menu" aria-label="Seções"></nav>
+
+  <main id="stage-area">
+    <div id="viewport"></div>
+    <div id="toolbar" role="toolbar" aria-label="Ferramentas de visualização">
+      <div class="group" id="camera-presets"></div>
+      <div class="group">
+        <button data-toggle="xray" title="Carcaças transparentes (X)">Raio-X</button>
+        <button data-toggle="cut" title="Corte do bloco e cabeçote (C)">Corte</button>
+        <input id="cut-range" type="range" min="-85" max="90" value="0" aria-label="Posição do corte" hidden>
+        <button data-toggle="peripherals" title="Radiador, intercooler, tanque e demais periféricos">Periféricos</button>
+        <button data-toggle="flows" title="Partículas de fluxo">Fluxos</button>
+        <button data-toggle="heat" title="Realce de alta temperatura">Calor</button>
+        <button id="tuning-toggle" title="Parâmetros técnicos da simulação">Parâmetros</button>
+      </div>
+    </div>
+    <div id="mode-badge" hidden></div>
+    <div id="tooltip" hidden></div>
+    <div id="legend"></div>
+    <div id="disassembly-bar">
+      <button id="stage-prev" title="Remontar uma etapa">◀</button>
+      <div id="stage-info"><b id="stage-name">Motor completo</b><span id="stage-text"></span></div>
+      <button id="stage-next" title="Desmontar próxima etapa">▶</button>
+      <label class="slider">Vista explodida <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label class="check"><input id="keep-removed" type="checkbox"> Manter peças na bancada</label>
+      <button id="reassemble" class="primary">Remontar motor</button>
+    </div>
+    <div id="loading"><div class="spinner"></div><p id="loading-text">Construindo componentes…</p></div>
+  </main>
+
+  <aside id="panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="view" class="active">Seção</button>
+      <button role="tab" data-tab="part">Peça</button>
+    </div>
+    <section id="view-content"></section>
+    <section id="part-content" hidden>
+      <canvas id="thumb" width="300" height="170"></canvas>
+      <div id="part-info"><p class="muted">Clique em uma peça do motor ou escolha na biblioteca.</p></div>
+    </section>
+  </aside>
+
+  <footer id="console">
+    <div id="gauges"></div>
+    <div id="controls">
+      <div class="row">
+        <button id="start" class="primary">Ligar motor</button>
+        <button id="stop">Desligar</button>
+        <button id="rpm-down" title="Diminuir rotação">RPM −</button>
+        <button id="rpm-up" title="Aumentar rotação">RPM +</button>
+        <button id="accel" title="Segure para acelerar (tecla A)">Acelerar</button>
+        <button id="decel" title="Solta o acelerador e volta à marcha lenta">Desacelerar</button>
+        <button id="pause" title="Pausar animação (espaço)">Pausar</button>
+        <button id="step" title="Avançar 10° de virabrequim">Avançar 10°</button>
+      </div>
+      <div class="row">
+        <label class="slider">Pressão alvo <input id="boost" type="range" min="0.3" max="1" step="0.05" value="0.7"><output id="boost-out"></output></label>
+        <label class="slider">Câmera lenta <input id="timescale" type="range" min="0.005" max="0.2" step="0.005" value="0.05"><output id="timescale-out"></output></label>
+        <label class="slider">Virabrequim <input id="crank" type="range" min="0" max="719" value="0"><output id="crank-out"></output></label>
+      </div>
+      <p class="disclaimer">VALORES SIMULADOS — modelo didático, não são medições reais nem previsão de desempenho.</p>
+    </div>
+  </footer>
+
+  <noscript>Este laboratório precisa de JavaScript.</noscript>
+</body>
+</html>
