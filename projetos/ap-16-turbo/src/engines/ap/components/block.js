@@ -1,5 +1,5 @@
 // Bloco, galerias, junta e parafusos.
-import * as G from '../engine/geo.js';
+import * as G from '../../../engine/geo.js';
 import { CYL_Z, MAIN_Z } from '../data/components.js';
 import { GEO } from '../data/specs.js';
 import { INT_SHAFT } from './layout.js';

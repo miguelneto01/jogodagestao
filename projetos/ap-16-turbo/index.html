@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VW AP 1.6 Turbo — Laboratório 3D</title>
+  <title>Laboratório de Motores 3D</title>
   <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script type="importmap">
@@ -21,7 +21,8 @@
 <body>
   <header id="topbar">
     <button id="menu-toggle" class="icon" aria-label="Abrir menu">☰</button>
-    <h1><span class="badge">AP</span> 1.6 TURBO <small>Laboratório 3D</small></h1>
+    <h1><span class="badge">LAB</span> <small>Motores 3D</small></h1>
+    <nav id="engine-picker" aria-label="Escolher motor"></nav>
     <div id="status">
       <span id="engine-state" class="pill">MOTOR DESLIGADO</span>
       <span id="progress" class="pill" title="Componentes já consultados"></span>
@@ -38,9 +39,9 @@
       <div class="group" id="camera-presets"></div>
       <div class="group">
         <button data-toggle="xray" title="Carcaças transparentes (X)">Raio-X</button>
-        <button data-toggle="cut" title="Corte do bloco e cabeçote (C)">Corte</button>
+        <button data-toggle="cut" title="Corte das carcaças (C)">Corte</button>
         <input id="cut-range" type="range" min="-85" max="90" value="0" aria-label="Posição do corte" hidden>
-        <button data-toggle="peripherals" title="Radiador, intercooler, tanque e demais periféricos">Periféricos</button>
+        <button data-toggle="peripherals" title="Periféricos externos ao motor">Periféricos</button>
         <button data-toggle="flows" title="Partículas de fluxo">Fluxos</button>
         <button data-toggle="heat" title="Realce de alta temperatura">Calor</button>
         <button id="tuning-toggle" title="Parâmetros técnicos da simulação">Parâmetros</button>
@@ -83,12 +84,13 @@
         <button id="accel" title="Segure para acelerar (tecla A)">Acelerar</button>
         <button id="decel" title="Solta o acelerador e volta à marcha lenta">Desacelerar</button>
         <button id="pause" title="Pausar animação (espaço)">Pausar</button>
-        <button id="step" title="Avançar 10° de virabrequim">Avançar 10°</button>
+        <button id="step" title="Avançar 10° de rotação">Avançar 10°</button>
       </div>
       <div class="row">
-        <label class="slider">Pressão alvo <input id="boost" type="range" min="0.3" max="1" step="0.05" value="0.7"><output id="boost-out"></output></label>
+        <label class="slider" id="choice-row" hidden><span id="choice-label"></span> <select id="choice"></select></label>
+        <label class="slider" id="setpoint-row"><span id="setpoint-label"></span> <input id="boost" type="range" min="0.3" max="1" step="0.05" value="0.7"><output id="boost-out"></output></label>
         <label class="slider">Câmera lenta <input id="timescale" type="range" min="0.005" max="0.2" step="0.005" value="0.05"><output id="timescale-out"></output></label>
-        <label class="slider">Virabrequim <input id="crank" type="range" min="0" max="719" value="0"><output id="crank-out"></output></label>
+        <label class="slider"><span id="crank-label">Virabrequim</span> <input id="crank" type="range" min="0" max="719" value="0"><output id="crank-out"></output></label>
       </div>
       <p class="disclaimer">VALORES SIMULADOS — modelo didático, não são medições reais nem previsão de desempenho.</p>
     </div>

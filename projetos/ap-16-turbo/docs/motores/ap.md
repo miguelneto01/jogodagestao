@@ -1,7 +1,59 @@
-<!-- Gerado por `npm run docs`. Edite src/data/, não este arquivo. -->
-# Lista de componentes (142)
+<!-- Gerado por `npm run docs`. Edite src/engines/, não este arquivo. -->
+# VW AP 1.6 Turbo
 
-## Estrutura (3)
+VW AP 1.6 (EA827) a gasolina, 4 em linha, 8 válvulas, comando único no cabeçote, montagem longitudinal (família Gol/Voyage/Parati), cabeçote com admissão e escape do mesmo lado (contrafluxo), distribuidor acionado pelo eixo intermediário. Preparação turbo com injeção eletrônica programável e intercooler ar-ar.
+
+## Ficha de referência
+
+| Item | Valor | Fidelidade |
+|---|---|---|
+| Arquitetura | 4 cilindros em linha, 4 tempos | DOCUMENTADO |
+| Diâmetro × curso | 81,0 × 77,4 mm | DOCUMENTADO |
+| Cilindrada calculada | 1595 cm³ | DOCUMENTADO |
+| Distância entre cilindros | 88 mm | DOCUMENTADO |
+| Ordem de ignição | 1-3-4-2 | DOCUMENTADO |
+| Comprimento da biela | 144 mm (há versões antigas com 136 mm) | FONTE FRACA |
+| Relação r/l | 0.269 | FONTE FRACA |
+| Válvulas admissão / escape | 38 mm / 33 mm | FONTE FRACA |
+| Munhões / moentes | 54,0 / 47,8 mm (dado de EA827 16V) | FONTE FRACA |
+| Pino do pistão | 20 mm (dado de EA827 16V) | FONTE FRACA |
+| Taxa de compressão original | 8,5:1 carburado · 10,0:1 injetado (gasolina) | FONTE FRACA |
+| Altura do bloco (deck) | 220 mm | ESTIMADO |
+| Mancais principais | 5 | NÃO VERIFICADO |
+| Comando de válvulas | Único, no cabeçote, tuchos tipo copo (sem balancins) | NÃO VERIFICADO |
+| Eixo intermediário | Aciona distribuidor e bomba de óleo | NÃO VERIFICADO |
+| Correia dentada | Virabrequim → eixo intermediário → comando, com tensor | NÃO VERIFICADO |
+| Correia em V | Alternador e bomba d’água | NÃO VERIFICADO |
+| Diagrama de comando | AA 10° · FA 50° · AE 50° · FE 10° | ESTIMADO |
+| Levante de válvula | 10 mm | ESTIMADO |
+| Taxa de compressão turbo | 8,0 a 8,5:1 | PREPARAÇÃO |
+| Pressão de turbo de referência | 0,3 a 1,0 bar | PREPARAÇÃO |
+
+## Original × preparação
+
+- **Original do AP 1.6:** Bloco, virabrequim, comando, distribuição, lubrificação e arrefecimento base.
+- **Substituído/modificado na preparação turbo:** Pistões com cabeça rebaixada (menor taxa), bielas reforçadas, junta de cabeçote. Coletor de escape tubular/fundido para turbina, coletor de admissão com plenum. Carburador (se houver) trocado por injeção programável e flauta de maior vazão.
+- **Adicionado pela preparação turbo:** Turbocompressor, intercooler, válvula de prioridade (blow-off), wastegate/atuador, tubulação de pressurização, linhas de óleo do turbo, downpipe, sonda lambda.
+- **Opcional / varia com ano e versão:** Tucho mecânico ou hidráulico conforme ano; distribuidor x ignição estática; carburador x injeção de fábrica. Esta aplicação mostra UMA configuração.
+
+## O que é calculado, estimado e didático
+
+- **Calculado:** Posição de pistões e bielas, ordem de ignição, fase de comando 2:1.
+- **Estimado:** Formas externas, posições de periféricos, galerias e diagrama de comando.
+- **Didático:** Fluxos, gases, temperaturas, pressões e rotação do turbo.
+
+## Simplificações
+
+- A rotação mostrada é desacelerada (câmera lenta) e imposta: os gases não movem o pistão no cálculo.
+- Não há cálculo de pressão no cilindro, frente de chama, turbulência ou detonação.
+- A cor do gás é um código didático do tempo do motor.
+- Levante de válvulas senoidal e diagrama de comando genérico (estimado).
+- Faísca com avanço fixo de 15° apenas ilustrativo.
+- Pressões e temperaturas seguem curvas com atraso, não um modelo termodinâmico validado.
+
+## Componentes (142)
+
+### Estrutura (3)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -9,7 +61,7 @@
 | `head-gasket` | Junta do cabeçote | Substituído/modificado na preparação turbo | Retirada do cabeçote |
 | `head-bolts` | Parafusos do cabeçote | Substituído/modificado na preparação turbo | Retirada do cabeçote |
 
-## Conjunto móvel (33)
+### Conjunto móvel (33)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -47,7 +99,7 @@
 | `flywheel` | Volante do motor | Original do AP 1.6 | Retirada do virabrequim |
 | `crank-pulley` | Polia do virabrequim | Original do AP 1.6 | Retirada dos acessórios |
 
-## Cabeçote e válvulas (44)
+### Cabeçote e válvulas (44)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -96,7 +148,7 @@
 | `guide-ex-4` | Guia da válvula de escape 4 | Original do AP 1.6 | Retirada do cabeçote |
 | `valve-ex-4` | Válvula de escape 4 | Substituído/modificado na preparação turbo | Retirada do cabeçote |
 
-## Distribuição (7)
+### Distribuição (7)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -108,7 +160,7 @@
 | `sprocket-int` | Engrenagem do eixo intermediário | Original do AP 1.6 | Retirada da distribuição |
 | `intermediate-shaft` | Eixo intermediário | Original do AP 1.6 | Retirada do virabrequim |
 
-## Sistema turbo (17)
+### Sistema turbo (17)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -130,7 +182,7 @@
 | `turbo-oil-feed` | Linha de alimentação de óleo do turbo | Adicionado pela preparação turbo | Retirada do sistema turbo |
 | `turbo-oil-drain` | Linha de retorno de óleo do turbo | Adicionado pela preparação turbo | Retirada do sistema turbo |
 
-## Lubrificação (5)
+### Lubrificação (5)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -140,7 +192,7 @@
 | `oil-pump` | Bomba de óleo | Original do AP 1.6 | Retirada dos pistões e bielas |
 | `oil-filter` | Filtro de óleo | Original do AP 1.6 | Retirada dos acessórios |
 
-## Arrefecimento (8)
+### Arrefecimento (8)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -153,7 +205,7 @@
 | `expansion-tank` | Reservatório de expansão | Original do AP 1.6 | Retirada dos acessórios |
 | `v-belt` | Correia em V (acessórios) | Original do AP 1.6 | Retirada dos acessórios |
 
-## Alimentação (12)
+### Alimentação (12)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -170,7 +222,7 @@
 | `fuel-filter` | Filtro de combustível | Original do AP 1.6 | Retirada dos acessórios |
 | `fuel-lines` | Linhas de alimentação e retorno | Original do AP 1.6 | Retirada dos acessórios |
 
-## Ignição (9)
+### Ignição (9)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -184,7 +236,7 @@
 | `ecu` | Central eletrônica programável | Adicionado pela preparação turbo | Retirada dos acessórios |
 | `alternator` | Alternador | Original do AP 1.6 | Retirada dos acessórios |
 
-## Escape (4)
+### Escape (4)
 
 | id | Nome | Origem | Sai na etapa |
 |---|---|---|---|
@@ -193,3 +245,14 @@
 | `lambda` | Sonda lambda | Adicionado pela preparação turbo | Retirada do sistema turbo |
 | `exhaust-pipe` | Tubulação e silencioso | Original do AP 1.6 | Retirada do sistema turbo |
 
+## Fontes
+
+Consultadas por busca na web, sem leitura integral das páginas. Nenhuma é manual oficial.
+
+- [Wikipédia — Volkswagen EA827](https://en.wikipedia.org/wiki/Volkswagen_EA827_engine)
+- [AutoEntusiastas — história do AP](https://autoentusiastas.com.br/?p=144738)
+- [Blog Luciano Preparação — ficha do motor AP](http://lucianopreparacao.blogspot.com/p/ficha-tecnica-motor-ap.html)
+- [Coffee Motors — guia do motor AP (ordem 1-3-4-2)](https://coffeemotors.com.br/motor-ap-guia-completo/)
+- [Diário de um Fusca AP — medidas dos motores AP](https://diariodeumfuscaap.blogspot.com/2012/08/medidas-dos-motores-ap.html)
+- [AMC4 — anúncio de válvulas (38 / 33 mm)](https://amc4distribuidora.com.br/produtos/valvula-admissao-esc-guias-p-saveiro-1-6-8v-motor-ap-03-09/)
+- [RWC Motorsport — EA827 16V (munhões, moentes, pino)](https://www.rwcmotorsport.com/motors/ea827-16v.php)

@@ -1,5 +1,10 @@
 // Preferências e progresso em LocalStorage (tolerante a navegação privada).
-const KEY = 'ap16turbo:v1';
+let KEY = 'ap16turbo:v1';
+
+/** Cada motor guarda o próprio progresso (o AP mantém a chave antiga). */
+export function use(id) {
+  KEY = id === 'ap' ? 'ap16turbo:v1' : `lab-motores:${id}:v1`;
+}
 
 export function load() {
   try {

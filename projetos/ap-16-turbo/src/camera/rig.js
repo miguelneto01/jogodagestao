@@ -14,13 +14,13 @@ export const PRESETS = {
   bottom: { label: 'Baixo', dir: [0.001, -1, 0.001] },
 };
 
-export function createRig(camera, dom) {
+export function createRig(camera, dom, view) {
   const controls = new OrbitControls(camera, dom);
   controls.enableDamping = true;
   controls.dampingFactor = 0.09;
   controls.minDistance = 1.5;
   controls.maxDistance = 90;
-  const home = new THREE.Vector3(0.4, 1.3, 0.2);
+  const home = new THREE.Vector3(...view.home);
   controls.target.copy(home);
   camera.position.set(11, 7.5, 13);
 
@@ -34,7 +34,7 @@ export function createRig(camera, dom) {
 
   return {
     controls,
-    preset(name, distance = 17.5) {
+    preset(name, distance = view.distance) {
       const d = new THREE.Vector3(...PRESETS[name].dir).normalize().multiplyScalar(distance * fitScale());
       move(home, home.clone().add(d));
     },

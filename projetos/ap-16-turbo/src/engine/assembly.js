@@ -1,16 +1,9 @@
 // Instancia cada componente do cadastro como objeto independente e controla sua aparência.
 import * as THREE from 'three';
-import { COMPONENTS } from '../data/components.js';
-import { BUILDERS } from '../components/index.js';
 import { baseMaterials } from './materials.js';
 
-export const MM = 0.01; // 1 unidade de cena = 100 mm
-
-const HOT = { 'exhaust-manifold': 1, 'turbine-housing': 1, downpipe: 0.6, 'turbine-wheel': 0.8, wastegate: 0.8, head: 0.12 };
-const LIFT_FIRST = new Set(['piston', 'rings', 'pin', 'rod']);
-
 /** Substitui o modelo procedural por um GLB/CAD listado em assets/models/manifest.json. */
-async function loadOverrides() {
+async function loadOverrides(engineId) {
   try {
     const res = await fetch(new URL('../../assets/models/manifest.json', import.meta.url));
     const { overrides = {} } = await res.json();
@@ -18,7 +11,9 @@ async function loadOverrides() {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
     const out = new Map();
-    for (const [id, entry] of Object.entries(overrides)) {
+    for (const [key, entry] of Object.entries(overrides)) {
+      const [engine, id] = key.includes('/') ? key.split('/') : ['ap', key];
+      if (engine !== engineId) continue;
       try {
         const url = new URL(`../../assets/models/${entry.file}`, import.meta.url).href;
         const gltf = await loader.loadAsync(url);
@@ -36,11 +31,12 @@ async function loadOverrides() {
   }
 }
 
-export async function buildEngine({ onProgress } = {}) {
+export async function buildEngine(machine, { onProgress } = {}) {
+  const { components: COMPONENTS, builders: BUILDERS } = machine;
   const base = baseMaterials();
-  const overrides = await loadOverrides();
+  const overrides = await loadOverrides(machine.id);
   const root = new THREE.Group();
-  root.scale.setScalar(MM);
+  root.scale.setScalar(machine.scale);
   const items = new Map();
   const errors = [];
 
@@ -92,13 +88,14 @@ export async function buildEngine({ onProgress } = {}) {
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /** Posição e aparência de todas as peças a partir do estado de visualização. */
-export function applyView(items, view) {
+export function applyView(items, view, machine) {
+  const { hot, liftFirst, clip: { extra: clipExtra } } = machine;
   for (const item of items.values()) {
     const { def, holder, removal, pull } = item;
     const r = removal.r;
-    // pistões e bielas sobem para fora do cilindro antes de se afastarem
-    const first = LIFT_FIRST.has(def.type) ? Math.min(1, r * 1.6) : r;
-    const later = LIFT_FIRST.has(def.type) ? Math.max(0, r * 1.6 - 0.6) : r;
+    // peças de dentro do cilindro sobem antes de se afastarem
+    const first = liftFirst.has(def.type) ? Math.min(1, r * 1.6) : r;
+    const later = liftFirst.has(def.type) ? Math.max(0, r * 1.6 - 0.6) : r;
     const e = view.explode;
     const len = Math.hypot(...def.explode) || 1;
     const pulled = pull.p * 240;
@@ -119,9 +116,9 @@ export function applyView(items, view) {
     if (!view.keepRemoved && r > 0.7) opacity *= Math.max(0, 1 - (r - 0.7) / 0.285);
     const selected = view.selected === def.id;
     if (selected) opacity = Math.max(opacity, 0.9);
-    const heat = view.heat ? (HOT[def.id] ?? 0) * view.heatLevel : 0;
+    const heat = view.heat ? (hot[def.id] ?? 0) * view.heatLevel : 0;
 
-    const clip = view.clipPlanes && (def.casing || ['timing-cover', 'head-gasket', 'water-jacket'].includes(def.id))
+    const clip = view.clipPlanes && (def.casing || clipExtra.includes(def.id))
       ? view.clipPlanes : null;
     const look = `${opacity.toFixed(3)}|${selected}|${heat.toFixed(2)}|${clip ? 1 : 0}`;
     if (look === item.look) continue;

@@ -1,0 +1,56 @@
+export const VIEWS = [
+  { id: 'overview', label: 'Visão geral', icon: '◎' },
+  { id: 'motor', label: 'Motor 3D', icon: '⬢', camera: 'iso' },
+  { id: 'disassembly', label: 'Desmontagem', icon: '⚙', camera: 'iso' },
+  { id: 'operation', label: 'Funcionamento', icon: '↻', camera: 'right', distance: 14.5, systems: ['compressor', 'combustao', 'turbina'], extra: ['fuel-nozzles', 'prop-hub', 'prop-shaft', 'planets-1', 'planets-2', 'sun-1', 'sun-2'],
+    xray: true, flows: ['air', 'boost', 'exhaust'], title: 'Ciclo contínuo (Brayton)',
+    steps: [
+      ['Admissão', 'O ar entra por trás, em toda a volta.', 'inlet-screen'],
+      ['Compressão', 'Três estágios axiais e um centrífugo elevam a pressão cerca de 7 vezes.', 'centrifugal'],
+      ['Combustão', 'O combustível queima sem parar na câmara anular.', 'liner'],
+      ['Virada', 'Os gases fazem 180° e seguem para a frente.', 'exit-duct'],
+      ['Expansão 1', 'A primeira turbina move o compressor.', 'ct-disk'],
+      ['Expansão 2', 'A turbina livre retira a energia que move a hélice.', 'power-disk-1'],
+      ['Escape', 'Os gases saem pelos lados, perto da hélice.', 'exhaust-r'],
+    ],
+    live: (s) => [
+      ['Entrada', `1,0 bar`], ['Saída do compressor', `${s.p3.toFixed(1)} bar · ${s.t3.toFixed(0)} °C`],
+      ['Entre turbinas (ITT)', `${s.itt.toFixed(0)} °C`], ['Chama', s.lit ? 'acesa' : 'apagada'],
+      ['Gerador de gases', `${(s.ng * 375).toFixed(0)} rpm`], ['Turbina livre', `${(s.rpm * 15).toFixed(0)} rpm`], ['Hélice', `${s.rpm.toFixed(0)} rpm`],
+    ],
+    note: 'Clique em Ligar e acompanhe a partida: o starter gira o compressor, a chama acende perto de 13 % e a hélice só começa a girar com o gás.' },
+  { id: 'propeller', label: 'Hélice e passo', icon: '✣', camera: 'iso', systems: ['helice'], extra: ['gearbox-case'], faint: true, flows: ['wind'], title: 'Hélice de rotação constante',
+    steps: [
+      ['Governador', 'Mede a rotação e dosa o óleo.', 'governor'], ['Pistão', 'Move as pás.', 'pitch-piston'],
+      ['Pás', 'Mais potência = ângulo maior, mesma rotação.', 'blade-1'], ['Bandeira', 'Sem óleo, as pás ficam de perfil para o vento.', 'blade-1'],
+    ],
+    live: (s) => [['Ângulo das pás', `${s.beta.toFixed(0)}°`], ['Rotação', `${s.rpm.toFixed(0)} rpm`], ['Potência', `${s.power.toFixed(0)} %`]],
+    note: 'Com o motor ligado, use Potência + e −: a rotação quase não muda, mas as pás giram. O passo reverso não é simulado.' },
+  { id: 'gearbox', label: 'Redução planetária', icon: '⛭', camera: 'iso', distance: 15, systems: ['reducao'], extra: ['power-disk-1', 'power-disk-2', 'prop-hub'], faint: true, flows: ['power'], title: 'De 28.500 para 1.900 rpm',
+    steps: [
+      ['Solar 1', 'Entra na rotação da turbina livre.', 'sun-1'], ['Planetas 1', 'Rolam na coroa fixa: redução de 5:1.', 'planets-1'],
+      ['Solar 2', 'Recebe a saída do primeiro estágio.', 'sun-2'], ['Planetas 2', 'Mais 3:1.', 'planets-2'], ['Eixo', 'A hélice gira 15 vezes mais devagar.', 'prop-shaft'],
+    ],
+    live: (s) => [['Turbina livre', `${(s.rpm * 15).toFixed(0)} rpm`], ['Entre estágios', `${(s.rpm * 3).toFixed(0)} rpm`], ['Hélice', `${s.rpm.toFixed(0)} rpm`]],
+    note: 'As relações de rotação da animação são exatas para os dentes escolhidos (estimados).' },
+  { id: 'fuel', label: 'Combustível e ignição', icon: '⛽', camera: 'left', distance: 16, systems: ['combustivel'], extra: ['liner', 'gas-case', 'accessory-case'], faint: true, flows: ['fuel'], title: 'Combustível e ignição',
+    steps: [
+      ['Comando', 'Dosa o querosene conforme a alavanca.', 'fuel-control'], ['Bicos', 'Pulverizam em volta da câmara.', 'fuel-nozzles'],
+      ['Ignitores', 'Acendem na partida e desligam.', 'igniters'], ['Câmara', 'A chama se mantém sozinha.', 'liner'],
+    ],
+    note: 'Tanque, bombas do avião e aquecedor de combustível não são mostrados.' },
+  { id: 'lubrication', label: 'Lubrificação', icon: '◉', camera: 'left', distance: 17, systems: ['lubrificacao'], extra: ['gas-shaft', 'power-shaft', 'gearbox-case', 'gas-case', 'planets-1', 'planets-2'], faint: true, flows: ['oil'], title: 'Circuito do óleo',
+    steps: [
+      ['Tanque', 'Integrado ao motor.', 'oil-tank'], ['Bomba', 'Pressuriza e recolhe.', 'oil-pump'], ['Rolamentos', 'Recebem jatos de óleo.', 'bearings'],
+      ['Redução', 'Lubrifica os planetários.', 'gearbox-case'], ['Hélice', 'O mesmo óleo comanda o passo.', 'pitch-piston'],
+    ],
+    note: 'O radiador de óleo não é mostrado. Traçado esquemático.' },
+  { id: 'library', label: 'Biblioteca', icon: '☰' },
+];
+export const SIMPLIFICATIONS = [
+  'Todas as rotações usam a mesma câmera lenta, com as relações entre eixos preservadas.',
+  'Pressões e temperaturas vêm de curvas simples, não de um ciclo termodinâmico validado nem CFD.',
+  'Chama e partículas são ilustrativas: não representam velocidade ou turbulência.',
+  'Partida resumida: na vida real há limites de tempo e temperatura e uma lista de verificação.',
+  'Não há altitude, velocidade do avião, passo reverso nem limites de operação.',
+];

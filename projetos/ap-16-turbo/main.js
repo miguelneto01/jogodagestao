@@ -9,24 +9,12 @@ import { CylinderGas } from './src/systems/cylinderGas.js';
 import { createRig, PRESETS } from './src/camera/rig.js';
 import { SimulationController } from './src/simulation/controller.js';
 import { createThumbnail } from './src/interface/thumbnail.js';
-import { VIEWS, STROKE_TEXT } from './src/interface/content.js';
-import { viewHtml, partHtml, fillLibrary } from './src/interface/panels.js';
-import { BY_ID, COMPONENTS, STAGES } from './src/data/components.js';
-import { cycleAngle, strokeOf, FIRING_OFFSET, STROKES, mod, DEG } from './src/engine/kinematics.js';
+import { createPanels } from './src/interface/panels.js';
+import { ENGINES, currentEngineId, loadEngine } from './src/engines/index.js';
+import { STROKES, mod } from './src/engine/fourStroke.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
-const saved = storage.load();
-
-const state = {
-  view: VIEWS.some((v) => v.id === saved.view) ? saved.view : 'motor',
-  xray: false, cut: false, cutX: 0, peripherals: saved.peripherals ?? true, flows: true, heat: false,
-  explode: 0, keepRemoved: saved.keepRemoved ?? false,
-  selected: null, isolate: null, spotlight: null, focusCyl: null,
-  paused: false, theta: 0, turboAngle: 0, timeScale: saved.timeScale ?? 0.05,
-  seen: new Set((saved.seen ?? []).filter((id) => BY_ID.has(id))),
-};
-
 function fail(err) {
   console.error(err);
   $('#loading').hidden = false;
@@ -35,34 +23,79 @@ function fail(err) {
 }
 
 async function main() {
+  const engineId = currentEngineId();
+  storage.use(engineId);
+  const saved = storage.load();
+  // seletor: troca de motor recarrega a página, liberando toda a memória 3D do anterior
+  $('#engine-picker').innerHTML = ENGINES.map((e) =>
+    `<a href="?motor=${e.id}" ${e.id === engineId ? 'aria-current="page"' : ''} title="${e.name}">${e.short}</a>`).join('');
+
+  const machine = await loadEngine(engineId);
+  const { components: COMPONENTS, stages: STAGES, views: VIEWS, operation } = machine;
+  const BY_ID = new Map(COMPONENTS.map((c) => [c.id, c]));
+  const { viewHtml, partHtml, fillLibrary } = createPanels(machine);
+  document.title = `${machine.name} — Laboratório de Motores 3D`;
+
+  const state = {
+    view: VIEWS.some((v) => v.id === saved.view) ? saved.view : 'motor',
+    xray: false, cut: false, cutX: 0, peripherals: saved.peripherals ?? true, flows: true, heat: false,
+    explode: 0, keepRemoved: saved.keepRemoved ?? false,
+    selected: null, isolate: null, spotlight: null, focusCyl: null,
+    paused: false, turboAngle: 0, timeScale: saved.timeScale ?? machine.timeScale.def,
+    total: 0, // graus acumulados: sem salto nas relações não inteiras ao completar 720°
+    get theta() { return mod(this.total, 720); },
+    set theta(v) { this.total += v - this.theta; },
+    seen: new Set((saved.seen ?? []).filter((id) => BY_ID.has(id))),
+  };
+
   const viewport = await createViewport($('#viewport'));
   const { renderer, scene, camera } = viewport;
   $('#backend').textContent = viewport.backend;
 
-  const engine = await buildEngine({
+  const engine = await buildEngine(machine, {
     onProgress: (p) => { $('#loading-text').textContent = `Construindo componentes… ${Math.round(p * 100)}%`; },
   });
   scene.add(engine.root);
   const { items } = engine;
   if (engine.errors.length) console.error('Componentes com erro:', engine.errors.join(', '));
 
-  const flows = new FlowSystem(engine.root);
-  const gas = new CylinderGas(engine.root);
-  const rig = createRig(camera, renderer.domElement);
-  const sim = new SimulationController();
+  const flows = new FlowSystem(engine.root, machine.flowDefs(), machine.flowSpeed);
+  const effects = machine.createEffects?.(engine.root) ?? new CylinderGas(engine.root, machine.gas);
+  const rig = createRig(camera, renderer.domElement, machine.camera);
+  const sim = new SimulationController(engineId, machine.model, machine.choice ? { [machine.choice.key]: machine.choice.def } : {});
   const thumb = createThumbnail($('#thumb'));
-  const disassembly = createDisassembly(items, { onStage: onStage });
-  const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  const disassembly = createDisassembly(items, STAGES, { onStage });
+  const clipPlane = new THREE.Plane(machine.clip.axis === 'z' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0), 0);
   const clipPlanes = [clipPlane];
   if (viewport.backend !== 'WebGL 2') $('[data-toggle="cut"]').hidden = true;
 
-  sim.config.boostTarget = saved.boost ?? sim.config.boostTarget;
-  $('#boost').value = sim.config.boostTarget;
-  $('#timescale').value = state.timeScale;
+  viewport.grid.position.y = machine.camera.gridY;
+
+  // ── textos e faixas dos controles deste motor ──
+  const { controls, setpoint, choice, timeScale } = machine;
+  $('#rpm-down').textContent = `${controls.lever} −`;
+  $('#rpm-up').textContent = `${controls.lever} +`;
+  $('#crank-label').textContent = controls.crank;
+  $('#crank').max = controls.crankMax;
+  Object.assign($('#cut-range'), { min: machine.clip.min, max: machine.clip.max, value: 0 });
+  Object.assign($('#timescale'), { min: timeScale.min, max: timeScale.max, step: timeScale.step, value: state.timeScale });
+  $('#setpoint-row').hidden = !setpoint;
+  if (setpoint) {
+    sim.config[setpoint.key] = saved.boost ?? sim.config[setpoint.key];
+    $('#setpoint-label').textContent = setpoint.label;
+    Object.assign($('#boost'), { min: setpoint.min, max: setpoint.max, step: setpoint.step, value: sim.config[setpoint.key] });
+  }
+  $('#choice-row').hidden = !choice;
+  if (choice) {
+    $('#choice-label').textContent = choice.label;
+    $('#choice').innerHTML = choice.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    $('#choice').value = choice.def;
+    $('#choice').onchange = (e) => { sim.inputs[choice.key] = Number(e.target.value); };
+  }
 
   // ── seções ──
   $('#menu').innerHTML = VIEWS.map((v) => `<button data-view="${v.id}"><span>${v.icon}</span>${v.label}</button>`).join('');
-  $('#camera-presets').innerHTML = Object.entries(PRESETS).map(([k, v]) => `<button data-camera="${k}">${v.label}</button>`).join('');
+  $('#camera-presets').innerHTML = Object.entries(PRESETS).map(([k, v]) => `<button data-camera="${k}">${machine.camera.labels?.[k] ?? v.label}</button>`).join('');
 
   const viewDef = () => VIEWS.find((v) => v.id === state.view);
 
@@ -86,7 +119,7 @@ async function main() {
   function setView(id, { moveCamera = true } = {}) {
     state.view = id;
     const v = viewDef();
-    state.xray = Boolean(v.xray || v.faint);
+    state.xray = Boolean(v.xray || v.faint) && !v.opaque;
     state.heat = Boolean(v.heat);
     if (v.flows) state.flows = true;
     state.isolate = null;
@@ -101,7 +134,7 @@ async function main() {
     $$('#menu button').forEach((b) => b.classList.toggle('active', b.dataset.view === id));
     showTab('view');
     renderView();
-    if (moveCamera && v.camera) rig.preset(v.camera);
+    if (moveCamera && v.camera) rig.preset(v.camera, v.distance);
     document.body.classList.remove('menu-open');
     storage.save({ view: id });
     syncToggles();
@@ -138,7 +171,7 @@ async function main() {
     showTab('part');
     thumb.show(item.holder);
     if (focus) {
-      applyView(items, viewState());
+      applyView(items, viewState(), machine);
       rig.focus(item.holder);
       document.body.classList.remove('panel-open');
     }
@@ -207,11 +240,11 @@ async function main() {
     },
     'focus-all': () => { state.focusCyl = null; },
   };
-  for (const stroke of STROKES) {
+  for (const stroke of operation ? STROKES : []) {
     partActions[`stroke-${stroke.key}`] = () => {
       // posiciona o virabrequim no meio daquele tempo para o cilindro escolhido
       const cyl = state.focusCyl ?? 0;
-      state.theta = mod(FIRING_OFFSET[cyl] + STROKES.indexOf(stroke) * 180 + 90, 720);
+      state.theta = mod(operation.kin.FIRING_OFFSET[cyl] + STROKES.indexOf(stroke) * 180 + 90, 720);
       state.paused = true;
       $('#pause').textContent = 'Continuar';
     };
@@ -220,14 +253,14 @@ async function main() {
   // ── painel de 4 tempos ──
   let lastStroke = '';
   function updateStrokePanel(force) {
-    if (state.view !== 'operation') return;
+    if (state.view !== 'operation' || !operation) return;
     const cyl = state.focusCyl ?? 0;
     $$('[data-strip]').forEach((strip) => {
       const c = Number(strip.dataset.strip);
-      strip.querySelector('.cursor').style.left = `${(cycleAngle(state.theta, c) / 720) * 99}%`;
+      strip.querySelector('.cursor').style.left = `${(operation.kin.cycleAngle(state.theta, c) / 720) * 99}%`;
       strip.parentElement.classList.toggle('focus', state.focusCyl === c);
     });
-    const stroke = strokeOf(state.theta, cyl);
+    const stroke = operation.kin.strokeOf(state.theta, cyl);
     const key = `${cyl}-${stroke.key}`;
     if (!force && key === lastStroke) return;
     lastStroke = key;
@@ -235,19 +268,11 @@ async function main() {
     if (!now) return;
     now.textContent = `Cilindro ${cyl + 1}: ${stroke.name}`;
     now.style.borderColor = `#${stroke.color.toString(16).padStart(6, '0')}`;
-    $('#stroke-text').textContent = STROKE_TEXT[stroke.key];
+    $('#stroke-text').textContent = operation.text[stroke.key];
   }
 
   // ── indicadores ──
-  const gauges = [
-    ['rpm', 'Rotação', 'rpm', 7000, (s) => s.rpm, 0],
-    ['boost', 'Pressão turbo', 'bar', 1.2, (s) => s.boost, 2],
-    ['coolantTemp', 'Temp. motor', '°C', 130, (s) => s.coolantTemp, 0],
-    ['intakeTemp', 'Temp. admissão', '°C', 120, (s) => s.intakeTemp, 0],
-    ['oilPressure', 'Pressão óleo', 'bar', 6, (s) => s.oilPressure, 1],
-    ['oilTemp', 'Temp. óleo', '°C', 150, (s) => s.oilTemp, 0],
-    ['turboRpm', 'Turbina', 'mil rpm', 170, (s) => s.turboRpm / 1000, 0],
-  ];
+  const { gauges } = machine;
   $('#gauges').innerHTML = gauges.map(([k, label, unit, max]) =>
     `<div class="gauge"><label>${label} (sim.)</label><b id="g-${k}">0</b><small>${unit}</small><meter id="m-${k}" min="0" max="${max}" value="0"></meter></div>`).join('');
   const gaugeEls = gauges.map(([k, , , , get, digits]) => ({ b: $(`#g-${k}`), m: $(`#m-${k}`), get, digits }));
@@ -270,8 +295,8 @@ async function main() {
   };
   $('#start').onclick = start;
   $('#stop').onclick = stop;
-  $('#rpm-up').onclick = () => nudge(500);
-  $('#rpm-down').onclick = () => nudge(-500);
+  $('#rpm-up').onclick = () => nudge(controls.nudge);
+  $('#rpm-down').onclick = () => nudge(-controls.nudge);
   const accel = $('#accel');
   const press = () => { if (!sim.inputs.running) start(); throttle(1); accel.classList.add('active'); };
   const release = () => { throttle(0); accel.classList.remove('active'); };
@@ -287,13 +312,13 @@ async function main() {
   };
   $('#step').onclick = () => {
     if (!state.paused) $('#pause').click();
-    state.theta = mod(state.theta + 10, 720);
+    state.total += 10;
   };
   $('#crank').oninput = (e) => {
     if (!state.paused) $('#pause').click();
     state.theta = Number(e.target.value);
   };
-  $('#boost').oninput = (e) => { sim.config.boostTarget = Number(e.target.value); storage.save({ boost: sim.config.boostTarget }); };
+  $('#boost').oninput = (e) => { sim.config[setpoint.key] = Number(e.target.value); storage.save({ boost: sim.config[setpoint.key] }); };
   $('#timescale').oninput = (e) => { state.timeScale = Number(e.target.value); storage.save({ timeScale: state.timeScale }); };
 
   // ── desmontagem ──
@@ -359,7 +384,7 @@ async function main() {
       if (!o) continue;
       const def = BY_ID.get(o.userData.componentId);
       // parte cortada não conta; carcaça translúcida deixa passar para o interior
-      if (state.cut && def.casing && hit.point.x > clipPlane.constant) continue;
+      if (state.cut && def.casing && hit.point[machine.clip.axis] > clipPlane.constant) continue;
       if (state.xray && def.casing) { ghostHit ??= o.userData.componentId; continue; }
       return o.userData.componentId;
     }
@@ -398,12 +423,7 @@ async function main() {
     const { default: GUI } = await import('./vendor/lil-gui/lil-gui.esm.min.js');
     gui = new GUI({ title: 'Parâmetros (simulados)', container: $('#stage-area') });
     const c = sim.config;
-    gui.add(c, 'idleRpm', 700, 1200, 50).name('Marcha lenta (rpm)');
-    gui.add(c, 'redlineRpm', 5000, 7000, 100).name('Limite (rpm)');
-    gui.add(c, 'ambient', -5, 45, 1).name('Ar ambiente (°C)');
-    gui.add(c, 'compressorEff', 0.55, 0.78, 0.01).name('Efic. compressor');
-    gui.add(c, 'intercoolerEff', 0, 0.9, 0.05).name('Efic. intercooler');
-    gui.add(c, 'thermostatOpen', 70, 92, 1).name('Termostato (°C)');
+    for (const [key, min, max, step, label] of machine.tuning) gui.add(c, key, min, max, step).name(label);
     gui.add({ reset: () => { storage.clear(); location.reload(); } }, 'reset').name('Apagar progresso salvo');
   };
 
@@ -411,7 +431,7 @@ async function main() {
   const viewState = () => ({
     xray: state.xray, explode: state.explode, keepRemoved: state.keepRemoved, selected: state.selected,
     isolate: state.isolate, peripherals: state.peripherals, focusSet: focusSet(), heat: state.heat,
-    heatLevel: 0.25 + 0.75 * Math.min(1, sim.state.rpm / 4000 + Math.max(0, sim.state.boost)),
+    heatLevel: machine.heatLevel(sim.state),
     clipPlanes: state.cut ? clipPlanes : null,
   });
 
@@ -423,25 +443,25 @@ async function main() {
     if (!state.paused) sim.update(dt);
     const s = sim.state;
     const animDt = state.paused ? 0 : dt;
-    state.theta = mod(state.theta + s.rpm * 6 * animDt * state.timeScale, 720);
-    // rotação visual do turbo reduzida (a real causaria efeito estroboscópico)
-    state.turboAngle += (s.turboRpm / 150000) * 14 * animDt * (state.timeScale / 0.05);
+    state.total += s.rpm * 6 * animDt * state.timeScale;
+    state.turboAngle += machine.rotorRate(s) * animDt * (state.timeScale / timeScale.def);
 
     const frame = {
-      ...s, theta: state.theta, turboAngle: state.turboAngle, throttle: sim.inputs.throttle, dt: animDt,
+      ...s, ...sim.inputs, theta: state.total, turboAngle: state.turboAngle, throttle: sim.inputs.throttle, dt: animDt,
     };
     items.forEach((it) => it.update?.(frame));
 
-    clipPlane.constant = state.cutX * 0.01;
-    applyView(items, viewState());
+    clipPlane.constant = state.cutX * machine.scale;
+    applyView(items, viewState(), machine);
 
     const engaged = s.rpm > 50 || state.paused || state.view === 'operation';
-    const focusedOut = ['lubrication', 'cooling', 'ignition'].includes(state.view);
-    const headOn = disassembly.stage <= 4 && state.explode < 0.02 && !state.isolate;
-    gas.update(state.theta, { visible: engaged && headOn && !focusedOut && (state.xray || state.cut), focusCyl: state.focusCyl });
+    effects.update({
+      s, dt: animDt, theta: state.theta, stage: disassembly.stage, focusCyl: state.focusCyl, view: state.view,
+      visible: engaged && state.explode < 0.02 && !state.isolate && !state.spotlight && (state.xray || state.cut),
+    });
 
-    const enabled = new Set(state.flows && !state.isolate && !state.spotlight ? (viewDef().flows ?? ['boost', 'air', 'exhaust']) : []);
-    flows.update(animDt * (state.timeScale / 0.05), { ...s, theta: state.theta }, enabled, disassembly.stage, state.explode);
+    const enabled = new Set(state.flows && !state.isolate && !state.spotlight ? (viewDef().flows ?? machine.motorFlows) : []);
+    flows.update(animDt * (state.timeScale / timeScale.def), { ...s, ...sim.inputs, theta: state.theta }, enabled, disassembly.stage, state.explode);
 
     rig.update();
     renderer.render(scene, camera);
@@ -457,10 +477,13 @@ async function main() {
       }
       $('#engine-state').textContent = s.running ? 'MOTOR LIGADO' : 'MOTOR DESLIGADO';
       $('#engine-state').classList.toggle('on', s.running);
-      $('#boost-out').textContent = `${sim.config.boostTarget.toFixed(2)} bar`;
+      if (setpoint) $('#boost-out').textContent = setpoint.format(sim.config[setpoint.key]);
       $('#timescale-out').textContent = `1:${Math.round(1 / state.timeScale)}`;
-      $('#crank').value = Math.round(state.theta);
-      $('#crank-out').textContent = `${Math.round(state.theta)}°`;
+      const shown = Math.round(state.theta) % (controls.crankMax + 1);
+      $('#crank').value = shown;
+      $('#crank-out').textContent = `${shown}°`;
+      const live = viewDef().live && $('#live');
+      if (live) live.innerHTML = viewDef().live(s).map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('');
       const apart = disassembly.stage > 0 || state.explode > 0.02;
       $('#mode-badge').hidden = !(apart && (s.rpm > 50));
       $('#mode-badge').textContent = 'CINEMÁTICA DEMONSTRATIVA — motor desmontado não funcionaria';
@@ -474,7 +497,7 @@ async function main() {
     if (e.persisted) return;
     sim.dispose();
     flows.dispose();
-    gas.dispose();
+    effects.dispose();
     thumb.dispose();
     rig.dispose();
     viewport.dispose();
@@ -483,11 +506,11 @@ async function main() {
   updateProgress();
   setView(state.view, { moveCamera: false });
   disassembly.goTo(Number.isInteger(saved.stage) ? saved.stage : 0, { instant: true });
-  rig.preset(viewDef().camera ?? 'iso');
+  rig.preset(viewDef().camera ?? 'iso', viewDef().distance);
   $('#loading').hidden = true;
 
   // gancho para testes automatizados e depuração
-  window.ap16 = { state, sim, items, disassembly, select, setView, camera, rig, errors: engine.errors, DEG };
+  window.lab = { machine, state, sim, items, disassembly, select, setView, camera, rig, errors: engine.errors };
 }
 
 main().catch(fail);

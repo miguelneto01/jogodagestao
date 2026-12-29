@@ -1,7 +1,7 @@
 // Admissão/combustível, ignição, lubrificação e arrefecimento.
-import * as G from '../engine/geo.js';
+import * as G from '../../../engine/geo.js';
 import { GEO } from '../data/specs.js';
-import { DEG } from '../engine/kinematics.js';
+import { DEG } from '../kinematics.js';
 import { PATHS, intakeRunner, valveZ, CYL_Z, INT_SHAFT } from './layout.js';
 
 const hose = (m, pts, r, key = 'rubber', opts = {}) =>

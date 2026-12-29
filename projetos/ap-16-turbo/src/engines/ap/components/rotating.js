@@ -1,8 +1,8 @@
 // Conjunto móvel. Os grupos internos são animados pela cinemática real (mm).
-import * as G from '../engine/geo.js';
+import * as G from '../../../engine/geo.js';
 import { CYL_Z, MAIN_Z } from '../data/components.js';
 import { GEO } from '../data/specs.js';
-import { sliderCrank, FIRING_OFFSET, DEG } from '../engine/kinematics.js';
+import { sliderCrank, FIRING_OFFSET, DEG } from '../kinematics.js';
 
 const r = GEO.crankRadius;
 const L = GEO.rodLength;

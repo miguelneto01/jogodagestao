@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GEO, displacementCc } from '../src/data/specs.js';
-import { sliderCrank, valveLift, cycleAngle, strokeOf, liftAtCycle, FIRING_OFFSET } from '../src/engine/kinematics.js';
+import { GEO, displacementCc } from '../src/engines/ap/data/specs.js';
+import { sliderCrank, valveLift, cycleAngle, strokeOf, liftAtCycle, FIRING_OFFSET } from '../src/engines/ap/kinematics.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 

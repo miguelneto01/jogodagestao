@@ -244,3 +244,61 @@ export function impeller(rOuter, height, blades, mat, dir = 1, twist = 0.9) {
   if (dir < 0) g.rotation.y = Math.PI;
   return group(g);
 }
+
+/**
+ * Pá aerodinâmica em +Y por seções { r, chord, angle, thick, camber }.
+ * angle (rad) gira a corda a partir de X em torno de Y. Serve a hélices, compressores e turbinas.
+ */
+export function bladeGeometry(sections, k = 8) {
+  const ring = 2 * k;
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  sections.forEach((s, i) => {
+    for (let j = 0; j < ring; j++) {
+      const upper = j < k;
+      const u = upper ? j / k : 1 - (j - k) / k; // 0 = bordo de ataque
+      const t = Math.sin(Math.PI * Math.sqrt(u)) * s.thick * 0.5;
+      const c = (u - 0.4) * s.chord;
+      const h = Math.sin(Math.PI * u) * s.camber + (upper ? t : -t);
+      const cos = Math.cos(s.angle);
+      const sin = Math.sin(s.angle);
+      pos.push(c * cos + h * sin, s.r, -c * sin + h * cos);
+      uv.push(j / ring, i / sections.length);
+    }
+  });
+  for (let i = 0; i < sections.length - 1; i++) {
+    for (let j = 0; j < ring; j++) {
+      const a = i * ring + j;
+      const b = i * ring + ((j + 1) % ring);
+      idx.push(a, a + ring, b, b, a + ring, b + ring);
+    }
+  }
+  const top = (sections.length - 1) * ring;
+  for (let j = 1; j < ring - 1; j++) idx.push(top, top + j + 1, top + j);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Coroa de palhetas em torno do eixo Z. stagger/camber com sinal definem o sentido. */
+export function bladeRing(n, rIn, rOut, chord, stagger, camber, mat, twist = 0.35) {
+  const mid = { chord, thick: chord * 0.13, camber };
+  const geo = bladeGeometry([{ ...mid, r: rIn, angle: stagger - twist / 2 }, { ...mid, r: (rIn + rOut) / 2, angle: stagger },
+    { ...mid, r: rOut, angle: stagger + twist / 2, chord: chord * 0.9 }]);
+  mat.side = THREE.DoubleSide;
+  const inst = new THREE.InstancedMesh(geo, mat, n);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) inst.setMatrixAt(i, m.makeRotationZ((i / n) * Math.PI * 2));
+  return inst;
+}
+
+/** Sólido de revolução em torno de Z: perfil em pares [raio, z]. */
+export function latheZ(profile, mat, seg = 64) {
+  const o = lathe(profile, mat, 0, 0, 0, seg);
+  o.geometry.rotateX(Math.PI / 2);
+  return o;
+}

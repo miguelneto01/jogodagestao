@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { step, initialState, DEFAULT_CONFIG as C, compressorOutletTemp } from '../src/simulation/model.js';
+import { step, initialState, DEFAULT_CONFIG as C, compressorOutletTemp } from '../src/engines/ap/model.js';
 
 const run = (s, seconds) => {
   for (let t = 0; t < seconds; t += 0.05) s = step(s, 0.05);

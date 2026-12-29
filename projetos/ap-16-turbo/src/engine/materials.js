@@ -58,6 +58,13 @@ export function baseMaterials() {
     core: std(0x6c7177, 0.7, 0.6),
     water: std(0x2fc7a0, 0.0, 0.2, { transparent: true, opacity: 0.22, depthWrite: false }),
     tank: std(0xdfe6d8, 0.0, 0.35, { transparent: true, opacity: 0.55 }),
+    oilFill: std(0xc8941c, 0.1, 0.3, { transparent: true, opacity: 0.4, depthWrite: false }),
+    engaged: std(0x46d160, 0.2, 0.4),
+    white: std(0xe9ebee, 0.1, 0.35),
+    yellow: std(0xf2c230, 0.1, 0.45),
+    carbon: std(0x24272c, 0.35, 0.45),
+    primer: std(0x7d8f6a, 0.35, 0.55),
+    hotAlloy: std(0x9a7f6c, 0.8, 0.45, { roughnessMap: fine }),
     oilTube: std(0xc8941c, 0.3, 0.4),
   };
   return cache;

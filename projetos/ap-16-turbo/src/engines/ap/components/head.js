@@ -1,8 +1,8 @@
 // Cabeçote, comando e trem de válvulas.
-import * as G from '../engine/geo.js';
+import * as G from '../../../engine/geo.js';
 import { CYL_Z, MAIN_Z, valveZ } from '../data/components.js';
 import { GEO } from '../data/specs.js';
-import { valveLift, DEG } from '../engine/kinematics.js';
+import { valveLift, DEG } from '../kinematics.js';
 import { CAM_Y, HEAD_FACE_Y, port } from './layout.js';
 
 const CAM_BASE_R = 18;

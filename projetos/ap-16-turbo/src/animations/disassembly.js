@@ -1,9 +1,7 @@
 // Linha do tempo única de desmontagem. Voltar no tempo = remontar na ordem inversa exata.
-import { STAGES } from '../data/components.js';
-
 const gsap = globalThis.gsap;
 
-export function createDisassembly(items, { onStage } = {}) {
+export function createDisassembly(items, STAGES, { onStage } = {}) {
   const tl = gsap.timeline({ paused: true });
   tl.addLabel('s0', 0);
   for (let stage = 1; stage < STAGES.length; stage++) {

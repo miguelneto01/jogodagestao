@@ -1,11 +1,11 @@
 // Fachada da simulação: usa Web Worker e cai para a thread principal se não houver.
-import { step, initialState, DEFAULT_CONFIG } from './model.js';
-
 export class SimulationController {
-  constructor() {
-    this.config = { ...DEFAULT_CONFIG };
-    this.state = initialState(this.config);
-    this.inputs = { running: false, targetRpm: this.config.idleRpm, throttle: 0 };
+  /** model: { DEFAULT_CONFIG, initialState, step } do motor; id: pasta em src/engines. */
+  constructor(id, model, extraInputs = {}) {
+    this.model = model;
+    this.config = { ...model.DEFAULT_CONFIG };
+    this.state = { ...model.initialState(this.config), ...extraInputs };
+    this.inputs = { running: false, targetRpm: this.config.idleRpm, throttle: 0, ...extraInputs };
     this.worker = null;
     this.busy = false;
     this.pendingDt = 0;
@@ -16,6 +16,8 @@ export class SimulationController {
         this.busy = false;
       };
       this.worker.onerror = () => this.fallback();
+      this.busy = true;
+      this.worker.postMessage({ engine: id, input: this.inputs });
     } catch {
       this.worker = null;
     }
@@ -35,7 +37,7 @@ export class SimulationController {
       this.busy = true;
       this.worker.postMessage({ dt: this.pendingDt, input: this.inputs, config: this.config });
     } else {
-      this.state = step({ ...this.state, ...this.inputs }, this.pendingDt, this.config);
+      this.state = this.model.step({ ...this.state, ...this.inputs }, this.pendingDt, this.config);
     }
     this.pendingDt = 0;
   }

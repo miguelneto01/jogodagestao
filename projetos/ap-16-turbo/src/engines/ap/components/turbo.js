@@ -1,5 +1,5 @@
 // Sistema turbo e escape.
-import * as G from '../engine/geo.js';
+import * as G from '../../../engine/geo.js';
 import { PATHS, TURBO, exhaustRunner } from './layout.js';
 
 const { x: TX, y: TY, compressorZ: CZ, turbineZ: HZ } = TURBO;
